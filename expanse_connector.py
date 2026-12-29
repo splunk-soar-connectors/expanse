@@ -94,7 +94,8 @@ class ExpanseConnector(BaseConnector):
 
         return RetVal(
             action_result.set_status(
-                phantom.APP_ERROR, f"Status Code: {response.status_code}. Empty response and no information in the header."
+                phantom.APP_ERROR,
+                f"Status Code: {response.status_code}. Empty response and no information in the header.",
             ),
             None,
         )
@@ -129,7 +130,12 @@ class ExpanseConnector(BaseConnector):
             resp_json = response.json()
         except Exception as e:
             error_msg = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_msg}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_msg}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if STATUS_CODE_200 <= response.status_code < 399:
@@ -169,8 +175,10 @@ class ExpanseConnector(BaseConnector):
 
         # everything else is actually an error at this point
         else:
-            message = "Can't process response from server. Status Code: {} Data from server: {}".format(
-                response.status_code, response.text.replace("{", "{{").replace("}", "}}")
+            message = (
+                "Can't process response from server. Status Code: {} Data from server: {}".format(
+                    response.status_code, response.text.replace("{", "{{").replace("}", "}}")
+                )
             )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -182,7 +190,9 @@ class ExpanseConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = f"{self._base_url}{endpoint}"
@@ -191,14 +201,21 @@ class ExpanseConnector(BaseConnector):
             r = request_func(url, verify=config.get("verify_server_cert", True), **kwargs)
         except Exception as e:
             error_msg = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {error_msg}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {error_msg}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
     def _fetch_jwt(self, action_result, config):
         # Returns a new JWT using the included token if a no valid JWT exists
         self._token = config.get("Token")
-        if self._jwt is not None or (self._state.get("jwt") is not None and self._state.get("jwt_exp") is not None):
+        if self._jwt is not None or (
+            self._state.get("jwt") is not None and self._state.get("jwt_exp") is not None
+        ):
             # JWT exists and may be valid
             if self._jwt is not None:
                 # should be fresh
@@ -214,7 +231,9 @@ class ExpanseConnector(BaseConnector):
                     return self._fetch_jwt(action_result, config)
                 else:
                     try:
-                        self._jwt = encryption_helper.decrypt(self._state.get("jwt"), self.get_asset_id())
+                        self._jwt = encryption_helper.decrypt(
+                            self._state.get("jwt"), self.get_asset_id()
+                        )
                         return phantom.APP_SUCCESS, self._jwt
                     except Exception:
                         self._state.pop("jwt", None)
@@ -226,9 +245,14 @@ class ExpanseConnector(BaseConnector):
                 return self._request_new_jwt(action_result)
             except Exception as e:
                 error_msg = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Auth setup failed, expect downstream failure. Details: {error_msg}"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Auth setup failed, expect downstream failure. Details: {error_msg}",
+                ), None
         else:
-            return action_result.set_status(phantom.APP_ERROR, "No JWT or Refresh token found, expect downstream failure"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "No JWT or Refresh token found, expect downstream failure"
+            ), None
 
     def _request_new_jwt(self, action_result):
         config = self.get_config()
@@ -238,7 +262,9 @@ class ExpanseConnector(BaseConnector):
             "Content-Type": JSON_CONTENT_TYPE,
         }
         endpoint = f"{self._base_url}/api/v1/idtoken"
-        r = requests.get(endpoint, headers=headers, verify=config.get("verify_server_cert", True), timeout=30)
+        r = requests.get(
+            endpoint, headers=headers, verify=config.get("verify_server_cert", True), timeout=30
+        )
         if r.status_code == STATUS_CODE_200:
             jwt = r.json().get("token")
             if jwt is not None:
@@ -250,25 +276,39 @@ class ExpanseConnector(BaseConnector):
                 self._state["jwt_exp"] = decoded_jwt["exp"]
                 return phantom.APP_SUCCESS, jwt
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Invalid response returned from server when refreshing JWT"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Invalid response returned from server when refreshing JWT"
+                ), None
         else:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid response returned from server when refreshing JWT"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid response returned from server when refreshing JWT"
+            ), None
 
     def _decode_jwt(self, action_result, token):
         # Uses based64 to decode a jwt to get expire timestamp
         parts = token.split(".")
         if len(parts) != 3:
             # Invalid JWT
-            return action_result.set_status(phantom.APP_ERROR, "Invalid JWT token returned from server"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid JWT token returned from server"
+            ), None
         # this is to avoid Incorrect padding TypeErrors in the base64 module
         padded_payload = f"{parts[1]}==="
         try:
-            return phantom.APP_SUCCESS, json.loads(base64.b64decode(padded_payload.replace("-", "+").replace("_", "/")))
+            return phantom.APP_SUCCESS, json.loads(
+                base64.b64decode(padded_payload.replace("-", "+").replace("_", "/"))
+            )
         except TypeError:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid JWT token returned from server"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid JWT token returned from server"
+            ), None
 
     def _get_headers(self, jwt):
-        return {"User-Agent": EXPANSE_USER_AGENT, "Content-Type": JSON_CONTENT_TYPE, "Authorization": f"JWT {jwt}"}
+        return {
+            "User-Agent": EXPANSE_USER_AGENT,
+            "Content-Type": JSON_CONTENT_TYPE,
+            "Authorization": f"JWT {jwt}",
+        }
 
     def _handle_test_connectivity(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
@@ -280,7 +320,9 @@ class ExpanseConnector(BaseConnector):
             return action_result.get_status()
 
         self.save_progress("Connecting to endpoint")
-        ret_val, response = self._make_rest_call("/api/v1/Entity/", action_result, params=None, headers=self._get_headers(jwt))
+        ret_val, response = self._make_rest_call(
+            "/api/v1/Entity/", action_result, params=None, headers=self._get_headers(jwt)
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -304,7 +346,10 @@ class ExpanseConnector(BaseConnector):
         ip = param["ip"]
 
         ret_val, response = self._make_rest_call(
-            "/api/v2/ip-range", action_result, params={"include": IP_LOOKUP_INCLUDE_PARAMS, "inet": ip}, headers=self._get_headers(jwt)
+            "/api/v2/ip-range",
+            action_result,
+            params={"include": IP_LOOKUP_INCLUDE_PARAMS, "inet": ip},
+            headers=self._get_headers(jwt),
         )
 
         if phantom.is_fail(ret_val):
@@ -338,7 +383,10 @@ class ExpanseConnector(BaseConnector):
         domain = param["domain"]
 
         ret_val, response = self._make_rest_call(
-            "/api/v2/assets/domains", action_result, params={"domainSearch": domain}, headers=self._get_headers(jwt)
+            "/api/v2/assets/domains",
+            action_result,
+            params={"domainSearch": domain},
+            headers=self._get_headers(jwt),
         )
 
         if phantom.is_fail(ret_val):
@@ -364,7 +412,10 @@ class ExpanseConnector(BaseConnector):
         common_name = param["common_name"]
 
         ret_val, response = self._make_rest_call(
-            "/api/v2/assets/certificates", action_result, params={"commonNameSearch": common_name}, headers=self._get_headers(jwt)
+            "/api/v2/assets/certificates",
+            action_result,
+            params={"commonNameSearch": common_name},
+            headers=self._get_headers(jwt),
         )
 
         if phantom.is_fail(ret_val):
@@ -391,9 +442,18 @@ class ExpanseConnector(BaseConnector):
 
         start_date = datetime.strftime(datetime.today() - timedelta(days=30), "%Y-%m-%d")
 
-        params = {"filter[created-after]": f"{start_date}T00:00:00.000Z", "filter[internal-ip-range]": ip, "page[limit]": 30}
+        params = {
+            "filter[created-after]": f"{start_date}T00:00:00.000Z",
+            "filter[internal-ip-range]": ip,
+            "page[limit]": 30,
+        }
 
-        ret_val, response = self._make_rest_call("/api/v1/behavior/risky-flows", action_result, params=params, headers=self._get_headers(jwt))
+        ret_val, response = self._make_rest_call(
+            "/api/v1/behavior/risky-flows",
+            action_result,
+            params=params,
+            headers=self._get_headers(jwt),
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
