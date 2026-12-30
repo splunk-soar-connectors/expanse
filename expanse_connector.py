@@ -29,7 +29,7 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from expanse_consts import *
+import expanse_consts as consts
 
 
 class RetVal(tuple):
@@ -54,7 +54,7 @@ class ExpanseConnector(BaseConnector):
         :return: error message
         """
         error_code = None
-        error_msg = ERR_MSG_UNAVAILABLE
+        error_msg = consts.ERR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -89,7 +89,7 @@ class ExpanseConnector(BaseConnector):
         return True
 
     def _process_empty_response(self, response, action_result):
-        if response.status_code in [STATUS_CODE_200, STATUS_CODE_204]:
+        if response.status_code in [consts.STATUS_CODE_200, consts.STATUS_CODE_204]:
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
@@ -138,7 +138,7 @@ class ExpanseConnector(BaseConnector):
             )
 
         # Please specify the status codes here
-        if STATUS_CODE_200 <= response.status_code < 399:
+        if consts.STATUS_CODE_200 <= response.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
@@ -257,15 +257,15 @@ class ExpanseConnector(BaseConnector):
     def _request_new_jwt(self, action_result):
         config = self.get_config()
         headers = {
-            "User-Agent": EXPANSE_USER_AGENT,
+            "User-Agent": consts.EXPANSE_USER_AGENT,
             "Authorization": f"Bearer {self._token}",
-            "Content-Type": JSON_CONTENT_TYPE,
+            "Content-Type": consts.JSON_CONTENT_TYPE,
         }
         endpoint = f"{self._base_url}/api/v1/idtoken"
         r = requests.get(
             endpoint, headers=headers, verify=config.get("verify_server_cert", True), timeout=30
         )
-        if r.status_code == STATUS_CODE_200:
+        if r.status_code == consts.STATUS_CODE_200:
             jwt = r.json().get("token")
             if jwt is not None:
                 self._jwt = jwt
@@ -305,8 +305,8 @@ class ExpanseConnector(BaseConnector):
 
     def _get_headers(self, jwt):
         return {
-            "User-Agent": EXPANSE_USER_AGENT,
-            "Content-Type": JSON_CONTENT_TYPE,
+            "User-Agent": consts.EXPANSE_USER_AGENT,
+            "Content-Type": consts.JSON_CONTENT_TYPE,
             "Authorization": f"JWT {jwt}",
         }
 
@@ -348,7 +348,7 @@ class ExpanseConnector(BaseConnector):
         ret_val, response = self._make_rest_call(
             "/api/v2/ip-range",
             action_result,
-            params={"include": IP_LOOKUP_INCLUDE_PARAMS, "inet": ip},
+            params={"include": consts.IP_LOOKUP_INCLUDE_PARAMS, "inet": ip},
             headers=self._get_headers(jwt),
         )
 
@@ -496,7 +496,7 @@ class ExpanseConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, EXPANSE_STATE_FILE_CORRUPT_ERR)
+            return self.set_status(phantom.APP_ERROR, consts.EXPANSE_STATE_FILE_CORRUPT_ERR)
 
         # Custom validator for IP address
         self.set_validator("ip", self._is_ip)
