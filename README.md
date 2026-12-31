@@ -1,7 +1,7 @@
 # Expanse
 
 Publisher: Expanse <br>
-Connector Version: 1.1.5 <br>
+Connector Version: 1.1.6 <br>
 Product Vendor: Expanse <br>
 Product Name: Expanse <br>
 Minimum Product Version: 7.0.0
