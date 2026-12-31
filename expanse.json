@@ -11,11 +11,11 @@
     "publisher": "Expanse",
     "license": "Copyright (c) Expanse, 2020-2026",
     "app_version": "1.1.5",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "utctime_updated": "2026-07-20T18:14:20.076622Z",
     "package_name": "phantom_expanse",
     "main_module": "expanse_connector.py",
-    "min_phantom_version": "5.0.0",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
     "fips_compliant": true,
     "configuration": {
@@ -610,14 +610,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "chardet",
-                "input_file": "wheels/shared/chardet-3.0.4-py2.py3-none-any.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {
