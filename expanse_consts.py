@@ -1,4 +1,4 @@
-# File: expanse_consts.py
+# This source file is expanse_consts.py.
 #
 # Copyright (c) Expanse, 2020-2026
 #

@@ -1,4 +1,4 @@
-# File: expanse_connector.py
+# This source file is expanse_connector.py.
 #
 # Copyright (c) Expanse, 2020-2026
 #
